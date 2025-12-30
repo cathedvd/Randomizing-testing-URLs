@@ -1,0 +1,71 @@
+import pandas as pd
+import random
+
+# Set seed for reproducibility (optional - remove if you want different results each run)
+random.seed(42)
+
+# File paths - update these to match your actual file names
+benign_file = 'Benign_list_big_final.csv'
+phishing_file = 'phishing_dataset.csv'
+output_file = 'URL for testing.csv'
+
+# Number of URLs to sample from each dataset
+sample_size = 193
+
+try:
+    # Read the CSV files
+    # Adjust the column name if your CSV has a different header
+    benign_df = pd.read_csv(benign_file)
+    phishing_df = pd.read_csv(phishing_file)
+    
+    print(f"Loaded {len(benign_df)} benign URLs")
+    print(f"Loaded {len(phishing_df)} phishing URLs")
+    
+    # Get the URL column name (assumes first column contains URLs)
+    benign_url_col = benign_df.columns[0]
+    phishing_url_col = phishing_df.columns[0]
+    
+    # Randomly sample URLs from each dataset
+    benign_sample = benign_df.sample(n=sample_size, random_state=random.randint(1, 10000))
+    phishing_sample = phishing_df.sample(n=sample_size, random_state=random.randint(1, 10000))
+    
+    # Create new dataframes with Category and URL columns
+    benign_output = pd.DataFrame({
+        'Category': 'benign',
+        'URL': benign_sample[benign_url_col].values
+    })
+    
+    phishing_output = pd.DataFrame({
+        'Category': 'phishing',
+        'URL': phishing_sample[phishing_url_col].values
+    })
+    
+    # Combine the dataframes
+    combined_df = pd.concat([benign_output, phishing_output], ignore_index=True)
+    
+    # Shuffle the combined dataset
+    combined_df = combined_df.sample(frac=1, random_state=random.randint(1, 10000)).reset_index(drop=True)
+    
+    # Add row numbers starting from 1
+    combined_df.insert(0, 'Number', range(1, len(combined_df) + 1))
+    
+    # Export to CSV
+    combined_df.to_csv(output_file, index=False)
+    
+    print(f"\nSuccessfully created '{output_file}'")
+    print(f"Total URLs: {len(combined_df)}")
+    print(f"Benign: {len(combined_df[combined_df['Category'] == 'benign'])}")
+    print(f"Phishing: {len(combined_df[combined_df['Category'] == 'phishing'])}")
+    
+except FileNotFoundError as e:
+    print(f"Error: Could not find one or more input files.")
+    print(f"Please ensure '{benign_file}' and '{phishing_file}' exist in the current directory.")
+    print(f"Details: {e}")
+    
+except ValueError as e:
+    print(f"Error: Sample size is larger than dataset.")
+    print(f"Please ensure both datasets contain at least {sample_size} URLs.")
+    print(f"Details: {e}")
+    
+except Exception as e:
+    print(f"An unexpected error occurred: {e}")
